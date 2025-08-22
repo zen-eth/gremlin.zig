@@ -67,7 +67,7 @@ const FsNode = struct {
         return FsNode{
             .allocator = allocator,
             .path = try allocator.dupe(u8, path),
-            .children = std.ArrayList(FsNode).init(allocator),
+            .children = .empty,
             .files = 0,
         };
     }
@@ -86,7 +86,7 @@ const FsNode = struct {
 
         // Create new child if not found
         const new_node = try FsNode.init(self.allocator.?, full_path);
-        try self.children.append(new_node);
+        try self.children.append(self.allocator,new_node);
         return &self.children.items[self.children.items.len - 1];
     }
 };
@@ -159,8 +159,8 @@ test "walk" {
 }
 
 test "find root" {
-    var paths = std.ArrayList([]const u8).init(std.testing.allocator);
-    defer paths.deinit();
+    var paths:std.ArrayList([]const u8)=.empty;
+    defer paths.deinit(std.testing.allocator);
 
     try paths.append("/a/b/c/d");
     try paths.append("/a/b/d/c");

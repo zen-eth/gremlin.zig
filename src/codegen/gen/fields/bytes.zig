@@ -266,8 +266,8 @@ test "basic bytes field" {
     var f = try fields.NormalField.parse(std.testing.allocator, scope, &buf);
     defer f.deinit();
 
-    var names = std.ArrayList([]const u8).init(std.testing.allocator);
-    defer names.deinit();
+    var names:std.ArrayList([]const u8)=.empty;
+    defer names.deinit(std.testing.allocator);
 
     var zig_field = try ZigBytesField.init(
         std.testing.allocator,

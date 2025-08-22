@@ -114,9 +114,9 @@ pub const ZigEnum = struct {
     ///
     /// Returns: A newly allocated string containing the Zig enum code
     pub fn createEnumDef(self: *const ZigEnum, allocator: std.mem.Allocator) ![]const u8 {
-        var buffer = std.ArrayList(u8).init(allocator);
-        errdefer buffer.deinit();
-        const writer = buffer.writer();
+        var buffer:std.ArrayList(u8)=.empty;
+        errdefer buffer.deinit(allocator);
+        var writer = buffer.writer(allocator);
 
         try writer.print("pub const {s} = enum(i32) {{\n", .{self.const_name});
 
@@ -126,7 +126,7 @@ pub const ZigEnum = struct {
         }
 
         try writer.writeAll("};\n");
-        return buffer.toOwnedSlice();
+        return buffer.toOwnedSlice(allocator);
     }
 
     /// Frees all resources associated with this enum definition.
@@ -204,8 +204,8 @@ test "enum generation" {
     var result = try Enum.parse(std.testing.allocator, &buf, null) orelse unreachable;
     defer result.deinit();
 
-    var names = std.ArrayList([]const u8).init(std.testing.allocator);
-    defer names.deinit();
+    var names :std.ArrayList([]const u8)=.empty;
+    defer names.deinit(std.testing.allocator);
 
     var zig_enum = try ZigEnum.init(std.testing.allocator, &result, "", &names);
     const code = try zig_enum.createEnumDef(std.testing.allocator);

@@ -40,9 +40,11 @@ pub const FileOutput = struct {
     /// Current indentation depth (each level is Config.INDENT_SIZE spaces)
     depth: u32,
     /// Buffered writer for improved I/O performance
-    buf_writer: std.io.BufferedWriter(Config.BUFFER_SIZE, std.fs.File.Writer),
+    buf_writer: std.fs.File.Writer,
     /// Underlying file handle
     file: std.fs.File,
+
+    buf:[Config.BUFFER_SIZE]u8,
 
     /// Initialize a new FileOutput with the given allocator and path.
     /// Creates the necessary directory structure and opens the file for writing.
@@ -65,12 +67,16 @@ pub const FileOutput = struct {
             .read = false,
         });
 
-        return FileOutput{
+        var res=FileOutput{
+            .buf = undefined,
             .allocator = allocator,
             .depth = 0,
             .file = file,
-            .buf_writer = std.io.bufferedWriter(file.writer()),
+            .buf_writer = undefined,
         };
+
+        res.buf_writer = file.writer(&res.buf);
+        return res;
     }
 
     /// Writes the current indentation prefix based on depth.
@@ -78,9 +84,9 @@ pub const FileOutput = struct {
     ///
     /// Returns: Error if write operation fails
     pub fn writePrefix(self: *FileOutput) !void {
-        const writer = self.buf_writer.writer();
+        var writer = self.buf_writer.interface;
         const spaces = self.depth * Config.INDENT_SIZE;
-        try writer.writeByteNTimes(' ', spaces);
+        try writer.splatByteAll(' ', spaces);
     }
 
     /// Writes a single-line comment with proper indentation.
@@ -91,7 +97,7 @@ pub const FileOutput = struct {
     ///
     /// Returns: Error if write operation fails
     pub fn writeComment(self: *FileOutput, comment: []const u8) !void {
-        const writer = self.buf_writer.writer();
+        var writer = self.buf_writer.interface;
         try self.writePrefix();
         try writer.writeAll(Config.COMMENT_PREFIX);
         try writer.writeAll(comment);
@@ -103,7 +109,7 @@ pub const FileOutput = struct {
     ///
     /// Returns: Error if flush operation fails
     pub fn close(self: *FileOutput) !void {
-        try self.buf_writer.flush();
+        try self.buf_writer.interface.flush();
         self.file.close();
     }
 
@@ -111,7 +117,7 @@ pub const FileOutput = struct {
     ///
     /// Returns: Error if write operation fails
     pub fn linebreak(self: *FileOutput) !void {
-        try self.buf_writer.writer().writeByte('\n');
+        try self.buf_writer.interface.writeByte('\n');
     }
 
     /// Writes a multi-line string with proper indentation for each line.
@@ -124,7 +130,7 @@ pub const FileOutput = struct {
     pub fn writeString(self: *FileOutput, value: []const u8) !void {
         // Generate indentation prefix
         var prefix = try self.createIndentPrefix();
-        defer prefix.deinit();
+        defer prefix.deinit(self.allocator);
 
         // Write lines with proper indentation
         try self.writeIndentedLines(value, prefix.items);
@@ -138,25 +144,25 @@ pub const FileOutput = struct {
     ///
     /// Returns: Error if write operation fails
     pub fn continueString(self: *FileOutput, value: []const u8) !void {
-        try self.buf_writer.writer().writeAll(value);
+        try self.buf_writer.interface.writeAll(value);
     }
 
     // Private helper functions
 
     /// Creates an indentation prefix based on current depth
     fn createIndentPrefix(self: *FileOutput) !std.ArrayList(u8) {
-        var prefix_list = std.ArrayList(u8).init(self.allocator);
-        errdefer prefix_list.deinit();
+        var prefix_list:std.ArrayList(u8)=.empty;
+        errdefer prefix_list.deinit(self.allocator);
 
         const spaces = self.depth * Config.INDENT_SIZE;
-        try prefix_list.appendNTimes(' ', spaces);
+        try prefix_list.appendNTimes(self.allocator,' ', spaces);
 
         return prefix_list;
     }
 
     /// Writes lines with consistent indentation
     fn writeIndentedLines(self: *FileOutput, content: []const u8, prefix: []const u8) !void {
-        const writer = self.buf_writer.writer();
+        var writer = self.buf_writer.interface;
         var line_iterator = std.mem.splitSequence(u8, content, "\n");
 
         while (line_iterator.next()) |line| {

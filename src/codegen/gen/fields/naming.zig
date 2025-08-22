@@ -261,9 +261,9 @@ pub fn importAlias(allocator: std.mem.Allocator, proto_name: []const u8, used_na
 
 test "naming conventions" {
     const allocator = std.testing.allocator;
-    var used_names = std.ArrayList([]const u8).init(allocator);
+    var used_names:std.ArrayList([]const u8) = .empty;
     defer {
-        used_names.deinit();
+        used_names.deinit(allocator);
     }
 
     // Test constName
