@@ -353,13 +353,13 @@ fn messageType(buf: *ParserBuffer) Error![]const u8 {
 
 /// Parse ranges in the format "2", "15", "9 to 11"
 pub fn parseRanges(allocator: std.mem.Allocator, buf: *ParserBuffer) Error!std.ArrayList([]const u8) {
-    var res = std.ArrayList([]const u8).init(allocator);
+    var res:std.ArrayList([]const u8) = .empty;
 
     while (true) {
         try buf.skipSpaces();
         const range = try parseRange(buf) orelse return res;
 
-        try res.append(range);
+        try res.append(allocator, range);
 
         const c = try buf.char();
         if (c == ',') {

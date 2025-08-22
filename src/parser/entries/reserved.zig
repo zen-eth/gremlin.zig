@@ -69,8 +69,8 @@ pub const Reserved = struct {
     }
 
     /// Frees the memory allocated for reserved items
-    pub fn deinit(self: *Reserved) void {
-        self.items.deinit();
+    pub fn deinit(self: *Reserved, allocator: std.mem.Allocator) void {
+        self.items.deinit(allocator);
     }
 };
 
@@ -80,14 +80,14 @@ pub const Reserved = struct {
 /// Returns an ArrayList of field names without quotes.
 /// Returns empty ArrayList if no valid field names are found.
 fn parseFieldNames(allocator: std.mem.Allocator, buf: *ParserBuffer) Error!std.ArrayList([]const u8) {
-    var res = std.ArrayList([]const u8).init(allocator);
-    errdefer res.deinit();
+    var res:std.ArrayList([]const u8)=.empty;
+    errdefer res.deinit(allocator);
 
     while (true) {
         try buf.skipSpaces();
         const name = try parseFieldName(buf) orelse return res;
 
-        try res.append(name);
+        try res.append(allocator,name);
 
         const c = try buf.char();
         if (c == ',') {

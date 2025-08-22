@@ -24,20 +24,19 @@ pub fn findProtoFiles(allocator: std.mem.Allocator, basePath: []const u8) !std.A
 
     var walker = try dir.walk(allocator);
     defer walker.deinit();
-
-    var paths = std.ArrayList([]const u8).init(allocator);
+    var paths:std.ArrayList([]const u8)=.empty;
     errdefer {
         for (paths.items) |path| {
             allocator.free(path);
         }
-        paths.deinit();
+        paths.deinit(allocator);
     }
 
     // Walk through all files and directories recursively
     while (try walker.next()) |entry| {
         if (entry.kind == .file and std.mem.eql(u8, std.fs.path.extension(entry.basename), ".proto")) {
             const path = try dir.realpathAlloc(allocator, entry.path);
-            try paths.append(path);
+            try paths.append(allocator,path);
         }
     }
 

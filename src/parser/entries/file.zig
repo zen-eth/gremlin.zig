@@ -76,12 +76,12 @@ pub const ProtoFile = struct {
         var syntax: ?Syntax = null;
         var package: ?Package = null;
         var edition: ?Edition = null;
-        var imports = std.ArrayList(Import).init(allocator);
-        var enums = std.ArrayList(Enum).init(allocator);
-        var messages = std.ArrayList(Message).init(allocator);
-        var options = std.ArrayList(Option).init(allocator);
-        var services = std.ArrayList(Service).init(allocator);
-        var extends = std.ArrayList(Extend).init(allocator);
+        var imports :std.ArrayList(Import) = .empty;
+        var enums :std.ArrayList(Enum) = .empty;
+        var messages :std.ArrayList(Message) = .empty;
+        var options :std.ArrayList(Option) = .empty;
+        var services :std.ArrayList(Service) = .empty;
+        var extends :std.ArrayList(Extend) = .empty;
 
         // Parse syntax version if present
         if (try Syntax.parse(buf)) |s| {
@@ -115,32 +115,32 @@ pub const ProtoFile = struct {
             }
 
             if (try Import.parse(buf)) |i| {
-                try imports.append(i);
+                try imports.append(allocator,i);
                 found = true;
             }
 
             if (try Message.parse(allocator, buf, scope)) |m| {
-                try messages.append(m);
+                try messages.append(allocator, m);
                 found = true;
             }
 
             if (try Enum.parse(allocator, buf, scope)) |e| {
-                try enums.append(e);
+                try enums.append(allocator, e);
                 found = true;
             }
 
             if (try Option.parse(buf)) |o| {
-                try options.append(o);
+                try options.append(allocator, o);
                 found = true;
             }
 
             if (try Service.parse(buf)) |s| {
-                try services.append(s);
+                try services.append(allocator, s);
                 found = true;
             }
 
             if (try Extend.parse(allocator, buf)) |e| {
-                try extends.append(e);
+                try extends.append(allocator, e);
                 found = true;
             }
 
@@ -176,13 +176,13 @@ pub const ProtoFile = struct {
     /// Frees all resources owned by the ProtoFile
     pub fn deinit(self: *ProtoFile) void {
         for (self.enums.items) |*i| {
-            i.deinit();
+            i.deinit(self.allocator);
         }
         for (self.messages.items) |*i| {
-            i.deinit();
+            i.deinit(self.allocator);
         }
         for (self.extends.items) |*e| {
-            e.deinit();
+            e.deinit(self.allocator);
         }
         if (self.path) |p| {
             self.allocator.free(p);
@@ -191,12 +191,12 @@ pub const ProtoFile = struct {
             p.deinit();
         }
 
-        self.options.deinit();
-        self.imports.deinit();
-        self.enums.deinit();
-        self.messages.deinit();
-        self.services.deinit();
-        self.extends.deinit();
+        self.options.deinit(self.allocator);
+        self.imports.deinit(self.allocator);
+        self.enums.deinit(self.allocator);
+        self.messages.deinit(self.allocator);
+        self.services.deinit(self.allocator);
+        self.extends.deinit(self.allocator);
     }
 };
 

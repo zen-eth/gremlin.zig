@@ -64,8 +64,10 @@ pub const EnumField = struct {
         const parsed = try std.fmt.parseInt(i32, value, 0);
 
         // Parse optional field options
-        const opts = try Option.parseList(allocator, buf);
-        errdefer if (opts) |*o| o.deinit();
+        var opts = try Option.parseList(allocator, buf);
+        errdefer if (opts) |*o| {
+            o.deinit(allocator);
+        };
 
         try buf.semicolon();
 
@@ -79,9 +81,9 @@ pub const EnumField = struct {
     }
 
     /// Free all memory associated with the enum field
-    pub fn deinit(self: *EnumField) void {
+    pub fn deinit(self: *EnumField, allocator: std.mem.Allocator) void {
         if (self.options) |*opts| {
-            opts.deinit();
+            opts.deinit(allocator);
         }
     }
 };
@@ -136,15 +138,15 @@ pub const Enum = struct {
         try buf.openBracket();
 
         // Initialize containers for enum contents
-        var opts = std.ArrayList(Option).init(allocator);
-        var fields = std.ArrayList(EnumField).init(allocator);
-        var reserved = std.ArrayList(Reserved).init(allocator);
+        var opts: std.ArrayList(Option) = .empty;
+        var fields: std.ArrayList(EnumField) = .empty;
+        var reserved: std.ArrayList(Reserved) = .empty;
         errdefer {
-            opts.deinit();
-            for (fields.items) |*field| field.deinit();
-            fields.deinit();
-            for (reserved.items) |*res| res.deinit();
-            reserved.deinit();
+            opts.deinit(allocator);
+            for (fields.items) |*field| field.deinit(allocator);
+            fields.deinit(allocator);
+            for (reserved.items) |*res| res.deinit(allocator);
+            reserved.deinit(allocator);
         }
 
         // Handle empty enum
@@ -158,11 +160,11 @@ pub const Enum = struct {
 
                 // Try parsing each possible enum element
                 if (try Option.parse(buf)) |opt| {
-                    try opts.append(opt);
+                    try opts.append(allocator, opt);
                 } else if (try Reserved.parse(allocator, buf)) |res| {
-                    try reserved.append(res);
+                    try reserved.append(allocator, res);
                 } else if (try EnumField.parse(allocator, buf)) |field| {
-                    try fields.append(field);
+                    try fields.append(allocator, field);
                 }
 
                 // Check for end of enum
@@ -194,17 +196,17 @@ pub const Enum = struct {
     }
 
     /// Free all memory associated with the enum
-    pub fn deinit(self: *Enum) void {
+    pub fn deinit(self: *Enum, allocator: std.mem.Allocator) void {
         self.name.deinit();
-        self.options.deinit();
+        self.options.deinit(allocator);
         for (self.fields.items) |*field| {
-            field.deinit();
+            field.deinit(allocator);
         }
-        self.fields.deinit();
+        self.fields.deinit(allocator);
         for (self.reserved.items) |*res| {
-            res.deinit();
+            res.deinit(allocator);
         }
-        self.reserved.deinit();
+        self.reserved.deinit(allocator);
     }
 
     /// Find a field by name

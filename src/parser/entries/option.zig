@@ -88,11 +88,11 @@ pub const Option = struct {
 
         if (try buf.char() == ']') {
             buf.offset += 1;
-            return std.ArrayList(Option).init(allocator);
+            return .empty;
         }
 
-        var res = std.ArrayList(Option).init(allocator);
-        errdefer res.deinit();
+        var res:std.ArrayList(Option)=.empty;
+        errdefer res.deinit(allocator);
 
         while (true) {
             const start = buf.offset;
@@ -100,7 +100,7 @@ pub const Option = struct {
             try buf.assignment();
             const value = try lex.constant(buf);
 
-            try res.append(Option{
+            try res.append(allocator,Option{
                 .start = start,
                 .end = buf.offset,
                 .name = name,

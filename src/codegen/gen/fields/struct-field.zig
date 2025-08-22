@@ -158,7 +158,7 @@ pub const FieldBuilder = struct {
                     reader_struct_name,
                 );
 
-            try fields_list.append(field);
+            try fields_list.append(allocator,field);
         }
     }
 
@@ -182,7 +182,7 @@ pub const FieldBuilder = struct {
                     writer_struct_name,
                     reader_struct_name,
                 );
-                try fields_list.append(field);
+                try fields_list.append(allocator,field);
             }
         }
     }
@@ -206,7 +206,7 @@ pub const FieldBuilder = struct {
                 writer_struct_name,
                 reader_struct_name,
             );
-            try fields_list.append(Field{ .map = field });
+            try fields_list.append(allocator,Field{ .map = field });
         }
     }
 

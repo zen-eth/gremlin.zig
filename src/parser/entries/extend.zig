@@ -92,9 +92,9 @@ pub const ExtendField = struct {
     }
 
     /// Frees resources owned by the ExtendField
-    pub fn deinit(self: *ExtendField) void {
-        if (self.options) |opts| {
-            opts.deinit();
+    pub fn deinit(self: *ExtendField,allocator:std.mem.Allocator) void {
+        if (self.options) |*opts| {
+            opts.deinit(allocator);
         }
     }
 };
@@ -133,8 +133,8 @@ pub const Extend = struct {
         try buf.openBracket();
 
         // Parse the field declarations
-        var fields = std.ArrayList(ExtendField).init(allocator);
-        errdefer fields.deinit();
+        var fields: std.ArrayList(ExtendField) = .empty;
+        errdefer fields.deinit(allocator);
 
         // Handle empty extend block
         const c = try buf.char();
@@ -144,7 +144,7 @@ pub const Extend = struct {
             // Parse fields until closing brace
             while (true) {
                 if (try ExtendField.parse(allocator, buf)) |field| {
-                    try fields.append(field);
+                    try fields.append(allocator,field);
                 }
                 try buf.skipSpaces();
                 const ec = try buf.char();
@@ -167,11 +167,11 @@ pub const Extend = struct {
     }
 
     /// Frees all resources owned by the Extend declaration
-    pub fn deinit(self: *Extend) void {
+    pub fn deinit(self: *Extend, allocator: std.mem.Allocator) void {
         for (self.fields.items) |*field| {
-            field.deinit();
+            field.deinit(allocator);
         }
-        self.fields.deinit();
+        self.fields.deinit(allocator);
         self.base.deinit();
     }
 };

@@ -78,10 +78,10 @@ pub const ZigEnum = struct {
         scope_name: []const u8,
         names: *std.ArrayList([]const u8),
     ) !ZigEnum {
-        var entriesList = std.ArrayList(ZigEnumEntry).init(allocator);
+        var entriesList: std.ArrayList(ZigEnumEntry) = .empty;
         errdefer {
             for (entriesList.items) |*entry| entry.deinit();
-            entriesList.deinit();
+            entriesList.deinit(allocator);
         }
 
         // Process enum fields
@@ -136,7 +136,7 @@ pub const ZigEnum = struct {
         }
         self.allocator.free(self.const_name);
         self.allocator.free(self.full_name);
-        self.entries.deinit();
+        self.entries.deinit(self.allocator);
     }
 
     // Internal helper functions
@@ -148,8 +148,8 @@ pub const ZigEnum = struct {
         src: *const Enum,
         entriesList: *std.ArrayList(ZigEnumEntry),
     ) !bool {
-        var entries_names = std.ArrayList([]const u8).init(allocator);
-        defer entries_names.deinit();
+        var entries_names: std.ArrayList([]const u8) = .empty;
+        defer entries_names.deinit(allocator);
 
         var has_zero_value = false;
 
@@ -158,7 +158,7 @@ pub const ZigEnum = struct {
                 has_zero_value = true;
             }
             const field_name = try naming.enumFieldName(allocator, field.name, &entries_names);
-            try entriesList.append(try ZigEnumEntry.init(allocator, field_name, field.index));
+            try entriesList.append(allocator, try ZigEnumEntry.init(allocator, field_name, field.index));
         }
 
         return has_zero_value;
@@ -169,10 +169,10 @@ pub const ZigEnum = struct {
         allocator: std.mem.Allocator,
         entriesList: *std.ArrayList(ZigEnumEntry),
     ) !void {
-        var entries_names = std.ArrayList([]const u8).init(allocator);
-        defer entries_names.deinit();
+        var entries_names: std.ArrayList([]const u8) = .empty;
+        defer entries_names.deinit(allocator);
 
-        try entriesList.append(ZigEnumEntry{
+        try entriesList.append(allocator, ZigEnumEntry{
             .allocator = allocator,
             .constName = try naming.enumFieldName(allocator, "___protobuf_unknown", &entries_names),
             .value = 0,

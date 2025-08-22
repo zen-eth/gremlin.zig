@@ -56,8 +56,8 @@ pub const Extensions = struct {
         }
 
         // Parse the comma-separated list of ranges
-        const fields = try lex.parseRanges(allocator, buf);
-        errdefer fields.deinit();
+        var fields = try lex.parseRanges(allocator, buf);
+        errdefer fields.deinit(allocator);
 
         // Expect a semicolon at the end
         try buf.semicolon();
@@ -71,9 +71,9 @@ pub const Extensions = struct {
 
     /// Free all memory associated with the Extensions.
     /// Must be called when the Extensions is no longer needed.
-    pub fn deinit(self: *Extensions) void {
+    pub fn deinit(self: *Extensions, allocator: std.mem.Allocator) void {
         // Free each range string and the ArrayList itself
-        self.items.deinit();
+        self.items.deinit(allocator);
     }
 
     /// Returns true if this extensions declaration contains the given field number

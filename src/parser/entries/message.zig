@@ -103,16 +103,16 @@ pub const Message = struct {
         }
 
         // Initialize storage for message elements
-        var options = std.ArrayList(Option).init(allocator);
-        var oneofs = std.ArrayList(fields.MessageOneOfField).init(allocator);
-        var maps = std.ArrayList(fields.MessageMapField).init(allocator);
-        var mfields = std.ArrayList(fields.NormalField).init(allocator);
-        var enums = std.ArrayList(Enum).init(allocator);
-        var messages = std.ArrayList(Message).init(allocator);
-        var reserved = std.ArrayList(Reserved).init(allocator);
-        var extensions = std.ArrayList(Extensions).init(allocator);
-        var extends = std.ArrayList(Extend).init(allocator);
-        var groups = std.ArrayList(Group).init(allocator);
+        var options:std.ArrayList(Option)=.empty;
+        var oneofs:std.ArrayList(fields.MessageOneOfField)=.empty;
+        var maps:std.ArrayList(fields.MessageMapField)=.empty;
+        var mfields:std.ArrayList(fields.NormalField)=.empty;
+        var enums:std.ArrayList(Enum)=.empty;
+        var messages:std.ArrayList(Message)=.empty;
+        var reserved:std.ArrayList(Reserved)=.empty;
+        var extensions:std.ArrayList(Extensions)=.empty;
+        var extends:std.ArrayList(Extend)=.empty;
+        var groups:std.ArrayList(Group)=.empty;
 
         // Parse message contents until closing brace
         while (true) {
@@ -128,26 +128,26 @@ pub const Message = struct {
 
             // Try parsing each possible message element
             if (try Option.parse(buf)) |opt| {
-                try options.append(opt);
+                try options.append(allocator,opt);
             } else if (try fields.MessageOneOfField.parse(allocator, scoped, buf)) |oneof| {
-                try oneofs.append(oneof);
+                try oneofs.append(allocator,oneof);
             } else if (try fields.MessageMapField.parse(allocator, scoped, buf)) |map| {
-                try maps.append(map);
+                try maps.append(allocator,map);
             } else if (try Reserved.parse(allocator, buf)) |res| {
-                try reserved.append(res);
+                try reserved.append(allocator,res);
             } else if (try Extensions.parse(allocator, buf)) |res| {
-                try extensions.append(res);
+                try extensions.append(allocator,res);
             } else if (try Extend.parse(allocator, buf)) |res| {
-                try extends.append(res);
+                try extends.append(allocator,res);
             } else if (try Group.parse(buf)) |res| {
-                try groups.append(res);
+                try groups.append(allocator,res);
             } else if (try Enum.parse(allocator, buf, scoped)) |en| {
-                try enums.append(en);
+                try enums.append(allocator,en);
             } else if (try Message.parse(allocator, buf, scoped)) |msg| {
-                try messages.append(msg);
+                try messages.append(allocator,msg);
             } else {
                 // If none of the above, must be a normal field
-                try mfields.append(try fields.NormalField.parse(allocator, scoped, buf));
+                try mfields.append(allocator,try fields.NormalField.parse(allocator, scoped, buf));
             }
         }
 
@@ -169,43 +169,43 @@ pub const Message = struct {
     }
 
     /// Frees all resources owned by the message
-    pub fn deinit(self: *@This()) void {
+    pub fn deinit(self: *@This(), allocator: std.mem.Allocator) void {
         for (self.oneofs.items) |*oneof| {
-            oneof.deinit();
+            oneof.deinit(allocator);
         }
         for (self.maps.items) |*map| {
-            map.deinit();
+            map.deinit(allocator);
         }
         for (self.fields.items) |*field| {
-            field.deinit();
+            field.deinit(allocator);
         }
         for (self.reserved.items) |*res| {
-            res.deinit();
+            res.deinit(allocator);
         }
         for (self.extensions.items) |*ext| {
-            ext.deinit();
+            ext.deinit(allocator);
         }
         for (self.enums.items) |*en| {
-            en.deinit();
+            en.deinit(allocator);
         }
         for (self.messages.items) |*msg| {
-            msg.deinit();
+            msg.deinit(allocator);
         }
         for (self.extends.items) |*ext| {
-            ext.deinit();
+            ext.deinit(allocator);
         }
 
         self.name.deinit();
-        self.options.deinit();
-        self.oneofs.deinit();
-        self.maps.deinit();
-        self.fields.deinit();
-        self.reserved.deinit();
-        self.enums.deinit();
-        self.messages.deinit();
-        self.extensions.deinit();
-        self.extends.deinit();
-        self.groups.deinit();
+        self.options.deinit(allocator);
+        self.oneofs.deinit(allocator);
+        self.maps.deinit(allocator);
+        self.fields.deinit(allocator);
+        self.reserved.deinit(allocator);
+        self.enums.deinit(allocator);
+        self.messages.deinit(allocator);
+        self.extensions.deinit(allocator);
+        self.extends.deinit(allocator);
+        self.groups.deinit(allocator);
     }
 
     /// Returns whether the message has any field definitions

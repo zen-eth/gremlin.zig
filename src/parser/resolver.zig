@@ -123,8 +123,8 @@ fn findExtendMessage(file: *ProtoFile, name: ScopedName) ?*Message {
 fn findLocalExtendSource(file: *ProtoFile, messageName: ScopedName, extendBase: ScopedName) Error!?*Message {
     var searchPath: ?ScopedName = try messageName.clone();
 
-    while (searchPath) |s| {
-        const name = try extendBase.toScope(s);
+    while (searchPath) |*s| {
+        var name = try extendBase.toScope(s.*);
         defer name.deinit();
 
         for (file.messages.items) |*msg| {
@@ -172,7 +172,7 @@ fn findExtendBase(file: *ProtoFile, message: *Message, ext: *Extend) Error!?Exte
 }
 
 /// Copy fields from extended message into the extending message
-fn copyExtendedFields(message: *Message, target: ExtendBase) Error!void {
+fn copyExtendedFields(message: *Message, target: ExtendBase, allocator: std.mem.Allocator) Error!void {
     // Copy normal fields
     for (target.message.fields.items) |source_field| {
         const field_exists = for (message.fields.items) |existing_field| {
@@ -180,9 +180,9 @@ fn copyExtendedFields(message: *Message, target: ExtendBase) Error!void {
         } else false;
 
         if (!field_exists) {
-            var new_field = try source_field.clone();
+            var new_field = try source_field.clone(allocator);
             new_field.f_type.scope_ref = target.file;
-            try message.fields.append(new_field);
+            try message.fields.append(allocator, new_field);
         }
     }
 
@@ -193,9 +193,9 @@ fn copyExtendedFields(message: *Message, target: ExtendBase) Error!void {
         } else false;
 
         if (!map_exists) {
-            var new_map = try source_map.clone();
+            var new_map = try source_map.clone(allocator);
             new_map.value_type.scope_ref = target.file;
-            try message.maps.append(new_map);
+            try message.maps.append(allocator, new_map);
         }
     }
 
@@ -206,12 +206,12 @@ fn copyExtendedFields(message: *Message, target: ExtendBase) Error!void {
         } else false;
 
         if (!oneof_exists) {
-            const new_oneof = try source_oneof.clone();
+            const new_oneof = try source_oneof.clone(allocator);
             for (source_oneof.fields.items) |field| {
-                var new_field = try field.clone();
+                var new_field = try field.clone(allocator);
                 new_field.f_type.scope_ref = target.file;
             }
-            try message.oneofs.append(new_oneof);
+            try message.oneofs.append(allocator, new_oneof);
         }
     }
 }
@@ -223,7 +223,7 @@ fn resolveMessageExtend(file: *ProtoFile, message: *Message) Error!void {
         const target = try findExtendBase(file, message, ext);
 
         if (target) |t| {
-            try copyExtendedFields(message, t);
+            try copyExtendedFields(message, t,file.allocator);
         } else {
             return Error.ExtendSourceNotFound;
         }
@@ -241,12 +241,12 @@ fn resolveLocalType(file: *ProtoFile, ftype: *FieldType) Error!bool {
         const scope = ftype.scope;
         var search_path: ?ScopedName = try scope.clone();
 
-        while (search_path) |sp| {
-            const name = try name_to_search.toScope(sp);
+        while (search_path) |*sp| {
+            var name = try name_to_search.toScope(sp.*);
             defer name.deinit();
 
             // Store next path before potentially returning
-            const next_path = try sp.getParent();
+            var next_path = try sp.getParent();
             defer sp.deinit();
 
             const target_file: *ProtoFile = if (ftype.scope_ref) |f| f else file;
@@ -254,12 +254,12 @@ fn resolveLocalType(file: *ProtoFile, ftype: *FieldType) Error!bool {
             if (findEnum(target_file, name)) |res| {
                 ftype.ref_local_enum = res;
                 // Clean up remaining search path before returning
-                if (next_path) |np| np.deinit();
+                if (next_path) |*np| np.deinit();
                 return true;
             } else if (findMessage(target_file, name)) |res| {
                 ftype.ref_local_message = res;
                 // Clean up remaining search path before returning
-                if (next_path) |np| np.deinit();
+                if (next_path) |*np| np.deinit();
                 return true;
             }
 
@@ -282,25 +282,25 @@ fn resolveExternalType(file: *ProtoFile, ftype: *FieldType) Error!bool {
             if (import.target) |imported_file| {
                 var search_path: ?ScopedName = try scope.clone();
 
-                while (search_path) |sp| {
-                    const local_name = try name_to_search.toScope(sp);
+                while (search_path) |*sp| {
+                    var local_name = try name_to_search.toScope(sp.*);
                     defer local_name.deinit();
 
                     // Store next path before potentially returning
-                    const next_path = try sp.getParent();
+                    var next_path = try sp.getParent();
                     defer sp.deinit();
 
                     if (findEnum(imported_file, local_name)) |res| {
                         ftype.ref_external_enum = res;
                         ftype.ref_import = imported_file;
                         // Clean up remaining search path before returning
-                        if (next_path) |np| np.deinit();
+                        if (next_path) |*np| np.deinit();
                         return true;
                     } else if (findMessage(imported_file, local_name)) |res| {
                         ftype.ref_external_message = res;
                         ftype.ref_import = imported_file;
                         // Clean up remaining search path before returning
-                        if (next_path) |np| np.deinit();
+                        if (next_path) |*np| np.deinit();
                         return true;
                     }
 

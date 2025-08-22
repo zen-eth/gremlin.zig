@@ -52,7 +52,7 @@ pub const Package = struct {
             return null;
         }
 
-        const name = try fullScopedName(allocator, buf);
+        var name = try fullScopedName(allocator, buf);
         errdefer name.deinit();
 
         try buf.semicolon();
@@ -65,7 +65,7 @@ pub const Package = struct {
     }
 
     /// Frees the memory allocated for the package name
-    pub fn deinit(self: *const Package) void {
+    pub fn deinit(self: *Package) void {
         self.name.deinit();
     }
 };

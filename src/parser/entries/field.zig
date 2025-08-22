@@ -67,10 +67,10 @@ pub const OneOfField = struct {
     }
 
     /// Creates a deep copy of the field
-    pub fn clone(f: *const OneOfField) Error!OneOfField {
+    pub fn clone(f: *const OneOfField, allocator: std.mem.Allocator) Error!OneOfField {
         var opts: ?std.ArrayList(Option) = null;
         if (f.options) |options| {
-            opts = try options.clone();
+            opts = try options.clone(allocator);
         }
 
         return OneOfField{
@@ -84,9 +84,9 @@ pub const OneOfField = struct {
     }
 
     /// Frees resources owned by the field
-    pub fn deinit(f: *OneOfField) void {
+    pub fn deinit(f: *OneOfField, allocator: std.mem.Allocator) void {
         if (f.options) |*options| {
-            options.deinit();
+            options.deinit(allocator);
         }
         f.f_type.deinit();
     }
@@ -116,18 +116,18 @@ pub const MessageOneOfField = struct {
         const name = try lex.ident(buf);
         try buf.openBracket();
 
-        var fields = std.ArrayList(OneOfField).init(allocator);
-        var options = std.ArrayList(Option).init(allocator);
+        var fields:std.ArrayList(OneOfField) = .empty;
+        var options:std.ArrayList(Option) = .empty;
         errdefer {
-            fields.deinit();
-            options.deinit();
+            fields.deinit(allocator);
+            options.deinit(allocator);
         }
 
         while (true) {
             if (try Option.parse(buf)) |option| {
-                try options.append(option);
+                try options.append(allocator,option);
             } else {
-                try fields.append(try OneOfField.parse(allocator, scope, buf));
+                try fields.append(allocator,try OneOfField.parse(allocator, scope, buf));
             }
             try buf.skipSpaces();
             const c = try buf.char();
@@ -147,10 +147,10 @@ pub const MessageOneOfField = struct {
     }
 
     /// Creates a deep copy of the oneof group
-    pub fn clone(f: *const MessageOneOfField) Error!MessageOneOfField {
-        var fields = std.ArrayList(OneOfField).init(f.fields.allocator);
+    pub fn clone(f: *const MessageOneOfField, allocator: std.mem.Allocator) Error!MessageOneOfField {
+        var fields:std.ArrayList(OneOfField) = .empty;
         for (f.fields.items) |*field| {
-            try fields.append(try field.clone());
+            try fields.append(allocator, try field.clone(allocator));
         }
 
         return MessageOneOfField{
@@ -158,17 +158,17 @@ pub const MessageOneOfField = struct {
             .end = 0,
             .name = f.name,
             .fields = fields,
-            .options = try f.options.clone(),
+            .options = try f.options.clone(allocator),
         };
     }
 
     /// Frees resources owned by the oneof group
-    pub fn deinit(f: *MessageOneOfField) void {
+    pub fn deinit(f: *MessageOneOfField, allocator: std.mem.Allocator) void {
         for (f.fields.items) |*field| {
-            field.deinit();
+            field.deinit(allocator);
         }
-        f.fields.deinit();
-        f.options.deinit();
+        f.fields.deinit(allocator);
+        f.options.deinit(allocator);
     }
 };
 
@@ -244,10 +244,10 @@ pub const MessageMapField = struct {
     }
 
     /// Creates a deep copy of the map field
-    pub fn clone(f: *const MessageMapField) Error!MessageMapField {
+    pub fn clone(f: *const MessageMapField, allocator: std.mem.Allocator) Error!MessageMapField {
         var opts: ?std.ArrayList(Option) = null;
         if (f.options) |options| {
-            opts = try options.clone();
+            opts = try options.clone(allocator);
         }
 
         return MessageMapField{
@@ -262,9 +262,9 @@ pub const MessageMapField = struct {
     }
 
     /// Frees resources owned by the map field
-    pub fn deinit(f: *MessageMapField) void {
-        if (f.options) |options| {
-            options.deinit();
+    pub fn deinit(f: *MessageMapField, allocator: std.mem.Allocator) void {
+        if (f.options) |*options| {
+            options.deinit(allocator);
         }
         f.value_type.deinit();
     }
@@ -334,10 +334,10 @@ pub const NormalField = struct {
     }
 
     /// Creates a deep copy of the field
-    pub fn clone(f: *const NormalField) Error!NormalField {
+    pub fn clone(f: *const NormalField, allocator: std.mem.Allocator) Error!NormalField {
         var opts: ?std.ArrayList(Option) = null;
         if (f.options) |options| {
-            opts = try options.clone();
+            opts = try options.clone(allocator);
         }
 
         return NormalField{
@@ -354,9 +354,9 @@ pub const NormalField = struct {
     }
 
     /// Frees resources owned by the field
-    pub fn deinit(f: *NormalField) void {
-        if (f.options) |options| {
-            options.deinit();
+    pub fn deinit(f: *NormalField, allocator: std.mem.Allocator) void {
+        if (f.options) |*options| {
+            options.deinit(allocator);
         }
         f.f_type.deinit();
     }
